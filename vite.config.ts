@@ -13,10 +13,17 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id: string) {
-          if (id.includes('node_modules/framer-motion')) {
+          const normalized = id.replace(/\\/g, '/');
+          if (normalized.includes('node_modules/three/')) {
+            return 'vendor-three';
+          }
+          if (normalized.includes('node_modules/@react-three/')) {
+            return 'vendor-r3f';
+          }
+          if (normalized.includes('node_modules/framer-motion/')) {
             return 'vendor-framer';
           }
-          if (id.includes('node_modules/lucide-react')) {
+          if (normalized.includes('node_modules/lucide-react/')) {
             return 'vendor-icons';
           }
         },

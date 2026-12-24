@@ -1,45 +1,66 @@
-import { lazy, Suspense, useMemo } from 'react';
-import { useActiveSection } from './hooks/useActiveSection';
-import { Navbar } from './components/sections/Navbar';
-import { Hero } from './components/sections/Hero';
-import { ProofStrip } from './components/sections/ProofStrip';
+import { useCallback, useState } from 'react';
+import { MotionConfig } from 'framer-motion';
+import { type NavItem } from './config/portfolio';
+import { usePortfolioTracking, useReducedMotion } from './hooks/usePortfolioState';
+import { endAudio } from './utils/sound';
+import { FloatingNavbar } from './components/layout/FloatingNavbar';
+import { HeroSection } from './components/sections/HeroSection';
+import { AboutSection } from './components/sections/AboutSection';
+import { FreeResourcesSection } from './components/sections/FreeResourcesSection';
+import { SkillsSection } from './components/sections/SkillsSection';
+import { WorkMarqueeSection } from './components/sections/WorkMarqueeSection';
+import { ExperienceSection } from './components/sections/ExperienceSection';
+import { PhilosophySection } from './components/sections/PhilosophySection';
+import { ContactSection } from './components/sections/ContactSection';
 
-// Code-split below-the-fold sections to minimize initial main-thread JS execution
-const About = lazy(() => import('./components/sections/About'));
-const TechStack = lazy(() => import('./components/sections/TechStack').then(m => ({ default: m.TechStack })));
-const Projects = lazy(() => import('./components/sections/Projects').then(m => ({ default: m.Projects })));
-const Journey = lazy(() => import('./components/sections/Journey').then(m => ({ default: m.Journey })));
-const Reviews = lazy(() => import('./components/sections/Reviews').then(m => ({ default: m.Reviews })));
-const Contact = lazy(() => import('./components/sections/Contact').then(m => ({ default: m.Contact })));
-const Footer = lazy(() => import('./components/sections/Footer').then(m => ({ default: m.Footer })));
+export default function App() {
+  const reducedMotion = useReducedMotion();
+  const { activeSection } = usePortfolioTracking();
 
-function App() {
-  const sectionIds = useMemo(
-    () => ['about', 'stack', 'projects', 'journey', 'reviews', 'contact'],
-    []
+  const [soundEnabled, setSoundEnabled] = useState(false);
+
+  const handleToggleSound = useCallback(() => {
+    const next = endAudio.toggle();
+    setSoundEnabled(next);
+  }, []);
+
+  const handleSlotSound = useCallback(() => {
+    endAudio.playSlotClick();
+  }, []);
+
+  const handleNavigate = useCallback(
+    (id: NavItem['id']) => {
+      const target = document.getElementById(id);
+      if (!target) return;
+
+      endAudio.playTeleportChime();
+      target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    },
+    [reducedMotion],
   );
-  const activeSection = useActiveSection(sectionIds);
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-[#f4f4f5] flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
-      <Navbar activeSection={activeSection} />
-      <main className="flex-1">
-        <Hero />
-        <ProofStrip />
-        <Suspense fallback={<div className="min-h-[200px] bg-[#09090b]" />}>
-          <About />
-          <TechStack />
-          <Projects />
-          <Journey />
-          <Reviews />
-          <Contact />
-        </Suspense>
-      </main>
-      <Suspense fallback={null}>
-        <Footer />
-      </Suspense>
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-[#f7f4ef] text-[#141320] relative overflow-x-clip">
+        <FloatingNavbar
+          activeSection={activeSection}
+          onNavigate={handleNavigate}
+          soundEnabled={soundEnabled}
+          onToggleSound={handleToggleSound}
+        />
+
+        <main>
+          <HeroSection reducedMotion={reducedMotion} onNavigate={handleNavigate} />
+          <AboutSection onSlotSelect={handleSlotSound} />
+          <FreeResourcesSection />
+          <SkillsSection onSlotSelect={handleSlotSound} />
+          <WorkMarqueeSection />
+          <ExperienceSection onSelect={handleSlotSound} />
+          <PhilosophySection />
+        </main>
+
+        <ContactSection onPortalInteract={handleSlotSound} />
+      </div>
+    </MotionConfig>
   );
 }
-
-export default App;
