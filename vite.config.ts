@@ -4,8 +4,9 @@ import tailwindcss from '@tailwindcss/vite';
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/portfolio/',
-  plugins: [react(), tailwindcss()],
+  base: '/', // Changed from '/portfolio/'
+  plugins: [react()],
+})
   build: {
     target: 'esnext',
     cssCodeSplit: true,
